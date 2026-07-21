@@ -1,0 +1,26 @@
+# infra-server-compose.yml
+# Runs on: infra-server (Ubuntu Server 22.04)
+# Brings up the Nginx web container on a user-defined bridge (web-net)
+# with a pinned static container IP (172.20.0.10), published on host port 8080.
+#
+#   docker compose -f infra-server-compose.yml up -d
+#   docker compose -f infra-server-compose.yml down
+
+services:
+  web:
+    image: nginx
+    container_name: web
+    restart: unless-stopped
+    ports:
+      - "8080:80"                # host 8080 -> container 80
+    networks:
+      web-net:
+        ipv4_address: 172.20.0.10
+
+networks:
+  web-net:
+    name: web-net               # force exact name (no project prefix)
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.20.0.0/24

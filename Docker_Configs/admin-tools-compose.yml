@@ -1,0 +1,33 @@
+# admin-tools-compose.yml
+# Runs on: admin-tools (Kali)
+# Brings up the syslog-ng logging container on a user-defined bridge (log-net)
+# with a pinned static container IP (172.21.0.20), UDP 514 published on the host.
+# Mounts the custom syslog-ng.conf so received messages are written to stdout
+# (which is what `docker logs logger` and monitor.py rely on).
+#
+# IMPORTANT: keep syslog-ng.conf in the SAME directory as this file, since the
+# volume path below (./syslog-ng.conf) is relative to the compose file.
+#
+#   docker compose -f admin-tools-compose.yml up -d
+#   docker compose -f admin-tools-compose.yml down
+
+services:
+  logger:
+    image: balabit/syslog-ng
+    container_name: logger
+    restart: unless-stopped
+    ports:
+      - "514:514/udp"           # host UDP 514 -> container UDP 514
+    volumes:
+      - ./syslog-ng.conf:/etc/syslog-ng/syslog-ng.conf:ro
+    networks:
+      log-net:
+        ipv4_address: 172.21.0.20
+
+networks:
+  log-net:
+    name: log-net               # force exact name (no project prefix)
+    driver: bridge
+    ipam:
+      config:
+        - subnet: 172.21.0.0/24
